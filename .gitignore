@@ -1,7 +1,8 @@
 .env
-api/node_modules
-api/dist
-api/storage/**
+api/.gradle
+api/build
+api/.idea
+api/data/**
 
 web/node_modules
 

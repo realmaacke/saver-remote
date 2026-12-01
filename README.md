@@ -1,52 +1,25 @@
-## Docummentation for API
+# Saver-remote
+Docs for API is found at endpoint: /swagger-ui/index.html
 
-## Authentication (/auth)
-### GET /auth/renew
-```
-params: None
-body: None
-headers: Authorization: "Bearer jwt-here"
-response: { token: str|null, success: bool, message: str}
-```
+## API
+### Routes
+Routes will be available in the project wiki when done.
+### Specs:
+- Language: Java 25
+- Framework: SpringBoot
+- Build system: Gradle
+- Database connection: ORM (Jpa)
+- Docs: Swagger UI
+- Linter: checkStyle
+    - uses Google config that has been altered after what i see fit.
+## Database
+### Specs:
+- DB: PostgreSQL
+- DB interface: PGAdmin
 
-### POST /auth/connect
-```
-params: None
-body: {username: string, password: string}
-headers: None
-response: { token: str|null, success: bool, message: str}
-```
+## Ops
+### Commands
+Pre-defined commands are available inside the justfile in project root.
 
-### POST /auth/create
-```
-params: None
-body: {username: string, password: string}
-headers: None
-response: { token: null, success: bool, message: str}
-```
-
-
-## Project (/proj)
-### GET /proj/:username/:project_name
-```
-params: username: string, project_name: string
-body: None
-headers: Authorization
-response: None
-```
-
-### POST /proj/:username/:project_name
-```
-params: username: string, project_name: string
-body: data: any[]|null
-headers: Authorization
-response {success: boolean, data: any[]|null, message:string}
-```
-
-### POST /proj/add/:username/:project_name
-```
-params: username: string, project_name: string
-body: data: any[]|null
-headers: Authorization
-response {success: boolean, data: any[]|null, message:string}
-```
+### CI/CD
+All workflows needs to pass in order for the pr to merge.
