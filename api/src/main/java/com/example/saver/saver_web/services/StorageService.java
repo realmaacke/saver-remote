@@ -2,23 +2,24 @@ package com.example.saver.saver_web.services;
 
 
 import com.example.saver.saver_web.dto.FileDTO;
+import com.example.saver.saver_web.dto.ProjectDTOS;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 @Service
 public class StorageService {
     private final Path root;
+    private final FileService fileService;
 
-    public StorageService(@Value("${storage.path}") String path) throws IOException {
+    public StorageService(@Value("${storage.path}") String path, FileService fileService) throws IOException {
         this.root = Path.of(path).toAbsolutePath().normalize();
         Files.createDirectories(this.root);
+        this.fileService = fileService;
     }
 
     public void CreateProjectFolder(
@@ -66,6 +67,7 @@ public class StorageService {
             String username,
             String projectName,
             String[] subDirs,
+            String folderName,
             String fileName,
             byte[] content
     ) throws IOException {
@@ -82,10 +84,12 @@ public class StorageService {
         }
 
         Files.createDirectories(combined);
+        Path hashFolder = combined.resolve(folderName).normalize();
+        Files.createDirectories(hashFolder);
 
-        Path file = combined.resolve(fileName).normalize();
+        Path file = hashFolder.resolve(fileName).normalize();
 
-        if (!file.startsWith(combined)) {
+        if (!file.startsWith(hashFolder)) {
             throw new IllegalArgumentException("Invalid path");
         }
 
@@ -135,9 +139,7 @@ public class StorageService {
 
         Path headFile = projectDirectory.resolve(".saver").resolve("HEAD").normalize();
 
-        System.out.println("root: " + this.root);
         if (!headFile.startsWith(this.root) || !Files.exists(headFile)) {
-            System.out.println("headfile: " + headFile);
             throw new IllegalArgumentException("Invalid path or file does not exist");
         }
 
@@ -161,4 +163,44 @@ public class StorageService {
         String hash = Files.readString(chapterFile);
         return hash.trim();
     }
+
+    public String GetChapterHash(
+            String username,
+            String projectName,
+            String chapter
+    ) throws IOException {
+        Path projectDirectory = this.root.resolve(username).resolve(projectName).resolve(".saver");
+        Path chapterFile = projectDirectory.resolve("refs").resolve("heads").resolve(chapter).normalize();
+
+        if (!chapterFile.startsWith(this.root) || !Files.exists(chapterFile)) {
+            throw new IllegalArgumentException("Invalid path or file does not exist");
+        }
+
+        String hash = Files.readString(chapterFile);
+        return hash.trim();
+    }
+
+    public ProjectDTOS.SanitizedContent GetContentOfChapter(
+            String username,
+            String projectName,
+            String chapter
+    ) throws IOException
+    {
+        String chapterHash;
+        try {
+            chapterHash = this.GetChapterHash(username, projectName, chapter);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Could not find hash");
+        }
+
+        if (chapterHash.isEmpty()) {
+            throw new IllegalArgumentException("Hash is empty");
+        }
+
+        Path objDir = this.root.resolve(username).resolve(projectName)
+                .resolve(".saver").resolve("objects").normalize();
+
+        return fileService.DiscoverObjects(objDir, chapterHash);
+    }
+
 }

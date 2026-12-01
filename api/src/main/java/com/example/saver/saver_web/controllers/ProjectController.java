@@ -1,17 +1,14 @@
 package com.example.saver.saver_web.controllers;
 
 import com.example.saver.saver_web.annotations.RequiresAuth;
-import com.example.saver.saver_web.dto.HeadDTO;
+import com.example.saver.saver_web.dto.ProjectDTOS;
 import com.example.saver.saver_web.entities.ProjectEntity;
-import com.example.saver.saver_web.models.RequestModels;
 import com.example.saver.saver_web.services.ProjectService;
 import com.example.saver.saver_web.services.StorageService;
 import com.example.saver.saver_web.services.UserService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Validator;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -78,12 +75,18 @@ public class ProjectController {
         }
     }
 
-    @RequestMapping(value = "/proj/{username}/{project_name}", method = {RequestMethod.GET})
+    @RequestMapping(value = "/proj/{username}/{project_name}/{chapter}", method = {RequestMethod.GET})
     public ResponseEntity<GenericResponse> getProject(
             @PathVariable String username,
-            @PathVariable String project_name
+            @PathVariable String project_name,
+            @PathVariable String chapter
     ) {
-
+        ProjectDTOS.SanitizedContent ctx;
+        try {
+            ctx = storageService.GetContentOfChapter(username, project_name, chapter);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         // use the variables to also get storage of the project
         // also query db.
 
@@ -92,7 +95,7 @@ public class ProjectController {
 
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(new GenericResponse(null, true, "")
+                .body(new GenericResponse(ctx, true, "")
         );
     }
 
@@ -185,7 +188,8 @@ public class ProjectController {
                         username,
                         project_name,
                         new String[] {"objects"},
-                        chunk.hash(),
+                        chunk.hash().substring(0, 2),
+                        chunk.hash().substring(2),
                         Base64.getDecoder().decode(chunk.content())
                 );
                 case Upload.DoneLine _ -> { }
